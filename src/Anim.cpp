@@ -7,11 +7,13 @@
 
 #include <boost/algorithm/string.hpp>
 
+/*
 template <class C>
 constexpr auto ssize(const C& c) -> int
 {
 	return static_cast<int>(c.size());
 }
+*/
 
 template<typename T,typename U>
 T& BestFit(std::int16_t dir, U& vec)
@@ -120,7 +122,7 @@ void Anim::Surface::Overlay( Surface& dst, int x,int y ) const
 
 void Anim::Surface::Create(int ww, int hh)
 {
-	texture.create(ww, hh);
+	texture = sf::Texture(sf::Vector2u{(unsigned)ww, (unsigned)hh});
 	w = ww;
 	h = hh;
 	hx = hy = 0;
@@ -149,7 +151,7 @@ void Anim::Surface::FromCIS(CIS& cis, UC alpha, UC hue)
 
 void Anim::Surface::FromBMP(char* bmp)
 {
-	texture.loadFromFile(bmp);
+	(void)texture.loadFromFile(bmp);
 	w = texture.getSize().x;
 	h = texture.getSize().y;
 	hx = hy = 0;
@@ -158,13 +160,13 @@ void Anim::Surface::FromBMP(char* bmp)
 void Anim::Surface::FromBMP(char* bmp, RGBA ck)
 {
 	sf::Image img;
-	img.loadFromFile(bmp);
+	(void)img.loadFromFile(bmp);
 	sf::Color col;
 	col.r = ck.r;
 	col.g = ck.g;
 	col.b = ck.b;
 	img.createMaskFromColor(col);
-	texture.loadFromImage(img);
+	(void)texture.loadFromImage(img);
 	w = texture.getSize().x;
 	h = texture.getSize().y;
 	hx = hy = 0;
@@ -1288,10 +1290,9 @@ sf::Texture Anim::CIS::MakeSurface()
 		}
 	}
 
-	sf::Image img;
-	img.create(w, h, data.data());
+	sf::Image img( {w, h}, data.data());
 	sf::Texture tx;
-	tx.loadFromImage(img);
+	(void)tx.loadFromImage(img);
 	return tx;
 }
 
@@ -1333,10 +1334,9 @@ sf::Texture Anim::CIS::MakeSurface(UC hue)
 		}
 	}
 
-	sf::Image img;
-	img.create(w, h, data.data());
+	sf::Image img({w, h}, data.data());
 	sf::Texture tx;
-	tx.loadFromImage(img);
+	(void)tx.loadFromImage(img);
 	return tx;
 }
 
@@ -1377,10 +1377,9 @@ sf::Texture Anim::CIS::MakeSurface(UC alp, UC hue) // blended
 		}
 	}
 
-	sf::Image img;
-	img.create(w, h, data.data());
+	sf::Image img({w, h}, data.data());
 	sf::Texture tx;
-	tx.loadFromImage(img);
+	(void)tx.loadFromImage(img);
 	return tx;
 }
 
@@ -1581,9 +1580,9 @@ void Anim::AnimReflection::Overlay(sf::RenderTarget& rt, int x, int y)
 		return;
 
 	sf::Texture& tx = srf->SFML();
-	sf::Sprite sprite;
-	sprite.setTexture(tx);
-	sprite.setPosition((float)(x-srf->Hot().x), (float)(y-srf->Hot().y));
+	sf::Sprite sprite(tx);
+	//sprite.setTexture(tx);
+	sprite.setPosition({(float)(x-srf->Hot().x), (float)(y-srf->Hot().y)});
 	rt.draw(sprite);
 }
 

@@ -1139,8 +1139,8 @@ auto alib::CIS::make(UC hue) const -> ImgMap::iterator
 		}
 	}
 
-	sf::Image img;
-	img.create(w, h, (UC*)pix.data());
+	sf::Image img { {w,h}, (UC*)pix.data() };
+	//img.create(w, h, (UC*)pix.data());
 	[[maybe_unused]] bool ok = res.first->second.loadFromImage(img);
 	assert(ok);
 
@@ -2544,26 +2544,29 @@ std::vector<std::string> alib::AnimCollection::AllNames() const
 
 void alib::AnimReflection::draw(sf::RenderTarget& rt, sf::RenderStates st) const
 {
-	auto       tr = this->getTransform();
-	sf::Sprite spr;
-	Pos        hot;
+	auto         tr = this->getTransform();
+	Pos          hot;
+	sf::Texture  tex;
+
 	if (ba)
 	{
-		auto& tex = ba->Get(current, hue);
-		hot       = ba->Hot(current);
-		spr.setTexture(tex);
+		tex  = ba->Get(current, hue);
+		hot  = ba->Hot(current);
+		//spr.setTexture(tex);
 	}
 	else if (cis)
 	{
-		auto& tex = cis->Get(hue);
-		hot       = cis->Hot();
-		spr.setTexture(tex);
+		tex  = cis->Get(hue);
+		hot  = cis->Hot();
+		//spr.setTexture(tex);
 	}
 	else
 	{
 		return;
 	}
-	spr.setOrigin(hot.x, hot.y);
+	sf::Sprite spr{tex};
+
+	spr.setOrigin({(float)hot.x, (float)hot.y});
 	st.transform *= tr;
 	rt.draw(spr, st);
 }

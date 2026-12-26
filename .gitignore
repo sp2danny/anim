@@ -4,7 +4,6 @@ bin
 .clang
 .codelite
 *.mk
-Makefile
 *.txt
 .vs
 TGUI-0.8
@@ -13,3 +12,4 @@ src/lzma
 lib
 .build-*
 *.vcxproj.user
+*.a
