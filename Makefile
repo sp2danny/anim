@@ -5,21 +5,23 @@ DEF = -DCONSOLE
 
 INC = -I /opt/local/include
 
-OPT = -Wall -Wextra -Werror
+OPT = -Wall -Wextra -Werror -O3 -DNDEBUG
 
-CC = clang++ -std=c++2b $(OPT) $(INC) $(DEF)
+CC = clang++ -std=c++2b $(OPT) $(INC) $(DEF) 
 
-OBJ = bin/alib.o bin/Anim.o bin/bitstream.o bin/lzma.o bin/lzv.o bin/aLibFast.o bin/bitmap.o bin/sbct.o \
- bin/tokenmap.o
+OBJ = bin/alib.o
 
-alib.a: $(OBJ)
+# bin/bitstream.o bin/lzma.o bin/lzv.o bin/aLibFast.o  bin/sbct.o
+
+# bin/tokenmap.o
+# bin/bitmap.o
+
+
+alib.a: $(OBJ) Makefile
 	ar rcs libalib.a $(OBJ)
 
 bin/alib.o: src/alib.cpp src/alib.hpp
 	$(CC) -c -o bin/alib.o src/alib.cpp
-
-bin/Anim.o: src/Anim.cpp src/Anim.h
-	$(CC) -c -o bin/Anim.o src/Anim.cpp
 
 bin/bitstream.o: src/bitstream.cpp src/bitstream.hpp
 	$(CC) -c -o bin/bitstream.o src/bitstream.cpp

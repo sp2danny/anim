@@ -125,7 +125,7 @@ struct CIS
 	bool LoadFast(UC*& beg, UC* end);
 	UL   SaveFast(std::ostream&) const;
 
-	private:
+private:
 	void LoadInternal(std::istream&, bool = false);
 
 	unsigned short w, h;
@@ -184,7 +184,7 @@ struct BasicAnim
 	bool LoadFast(UC*& beg, UC* end);
 	UL   SaveFast(std::ostream&) const;
 
-	private:
+private:
 	void LoadInternal(std::istream&, bool = false);
 
 	short            delay     = 0;
@@ -289,7 +289,7 @@ struct NAV
 	AnimDir& Get(int idx) { return variants[idx]; }
 	const AnimDir& Get(int idx) const { return variants[idx]; }
 
-	private:
+private:
 	std::vector<AnimDir> variants;
 	std::string name;
 	void LoadInternal(std::istream&, bool = false);
@@ -330,7 +330,7 @@ struct AnimCollection
 	UL   SaveFast(std::ostream&) const;
 	UL   SaveFast(BVec&) const;
 
-	private:
+private:
 	std::list<NAV> core;
 	std::map<std::string, NAV*> mappings;
 	std::string default_anim;
@@ -357,6 +357,11 @@ struct AnimReflection : sf::Drawable, sf::Transformable
 	void Set(AnimReflection&& ar) { Set(ar); }
 	void ContinueWith(const AnimReflection& ar);
 
+	int getat() const { return current; }
+	void setat(int a) { current=a; }
+
+	explicit operator bool() const { return ba || cis; }
+
 	Rect Extent() const;
 
 	AnimReflection();
@@ -364,7 +369,7 @@ struct AnimReflection : sf::Drawable, sf::Transformable
 	AnimReflection(CIS*, UC);
 	int Loopcnt() { return loopcnt; }
 
-	private:
+private:
 	void       clr();
 	BasicAnim* ba;
 	CIS*       cis;

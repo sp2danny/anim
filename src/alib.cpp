@@ -582,8 +582,8 @@ void alib::CIS::SBT(UC dep, bittarget& trg) const
 namespace alib
 {
 #ifndef NDEBUG
-// auto& log = std::cerr;
-std::ostream log{nullptr};
+auto& log = std::cerr;
+//std::ostream log{nullptr};
 #else
 std::ostream log{nullptr};
 #endif
