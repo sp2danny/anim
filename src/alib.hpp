@@ -7,6 +7,7 @@
 #include <string>
 #include <iosfwd>
 #include <utility>
+#include <string_view>
 
 #ifndef NO_SFML
 #include <SFML/Graphics.hpp>
@@ -87,6 +88,9 @@ struct CIS
 	bool LBS(UC dep, bitsource&);
 	void SBT(UC dep, bittarget&) const;
 
+	void SaveFile(std::string_view) const;
+	void SaveInternal(std::ostream&) const;
+
 	void SavePacked(UC dep, compress_bypass_target&) const;
 	bool LoadPacked(UC dep, decompress_bypass_source&);
 
@@ -105,6 +109,8 @@ struct CIS
 	CIS            Flip(bool, bool = false, bool = false) const;
 	Pos            Hot() const { return hot; }
 	Pos&           Hot() { return hot; }
+
+	void           Adjust(short);
 
 	void LoadPCX(const char* fn);
 
@@ -184,6 +190,9 @@ struct BasicAnim
 	bool LoadFast(UC*& beg, UC* end);
 	UL   SaveFast(std::ostream&) const;
 
+	void Adjust(short l) { for (auto& a : anim) a.Adjust(l); }
+
+
 private:
 	void LoadInternal(std::istream&, bool = false);
 
@@ -246,6 +255,8 @@ struct AnimDir
 	bool LoadFast(UC*& beg, UC* end);
 	UL   SaveFast(std::ostream&) const;
 
+	void Adjust(short l) { for (auto& b : bad) b.Adjust(l); }
+
 private:
 
 	void LoadInternal(std::istream&, bool = false);
@@ -289,6 +300,8 @@ struct NAV
 	AnimDir& Get(int idx) { return variants[idx]; }
 	const AnimDir& Get(int idx) const { return variants[idx]; }
 
+	void Adjust(short l) { for (auto& v : variants) v.Adjust(l); }
+
 private:
 	std::vector<AnimDir> variants;
 	std::string name;
@@ -312,7 +325,8 @@ struct AnimCollection
 	bool LoadPacked(UC dep, decompress_bypass_source&);
 
 #ifndef NO_SFML
-	AnimReflection Refl(std::string, short, UC);
+	AnimReflection Refl(const std::string&, short, UC);
+	AnimReflection Refl(std::string_view, short, UC);
 	void Instance(UC hue);
 #endif
 
@@ -330,9 +344,12 @@ struct AnimCollection
 	UL   SaveFast(std::ostream&) const;
 	UL   SaveFast(BVec&) const;
 
+	void Adjust(short l) { for (auto& nav : core) nav.Adjust(l); }
+
+
 private:
 	std::list<NAV> core;
-	std::map<std::string, NAV*> mappings;
+	std::map<std::string, NAV*, std::less<> > mappings;
 	std::string default_anim;
 
 	void LoadInternal(std::istream&, bool = false);

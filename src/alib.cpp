@@ -169,6 +169,118 @@ static std::string ExtractFileExt(std::string fn)
 // *** CIS ***
 // ***********
 
+template<typename T>
+inline void WriteBinary(std::ostream& ostr, T& val)
+{
+	int   i, n = sizeof(T);
+	char* p = (char*)&val;
+
+	for (i = 0; i < n; ++i)
+	{
+		char c = *p;
+		ostr.write(&c, 1);
+		++p;
+	}
+}
+
+
+void alib::CIS::SaveFile(std::string_view fn) const
+{
+	std::ofstream ofs{fn};
+
+	char buff[5] = "CIS2";
+
+	ofs.write(buff, 4);
+	WriteBinary(ofs, w);
+	WriteBinary(ofs, h);
+	WriteBinary(ofs, hot.x);
+	WriteBinary(ofs, hot.y);
+	WriteBinary(ofs, depth);
+	SaveInternal(ofs);
+
+}
+
+void alib::CIS::SaveInternal(std::ostream& os) const
+{
+	unsigned int i,sz = w*h;
+
+	assert(sz<=pixeltypes.size());
+	unsigned char c=0;
+	int leftbits = 0;
+	for (i=0; i<sz; ++i)
+	{
+		if (leftbits==8)
+		{
+			WriteBinary(os, c);
+			leftbits = 0;
+			c = 0;
+		}
+		const PixelType& pt = pixeltypes[i];
+		c = c | ((pt&3) << leftbits);
+		leftbits += 2;
+
+		assert((pt&3) == pt);
+	}
+	if (leftbits!=0) WriteBinary(os, c);
+
+	int odd = 0;
+	UC cc;
+
+	auto PutC_4 = [&odd,&cc](std::ostream& os,UC uc) -> void
+	{
+		if(!odd)
+		{
+			odd=!odd;
+			cc = uc >> 4;
+		} else {
+			odd=!odd;
+			cc |= uc&0xF0;
+			WriteBinary(os, cc);
+		}
+	};
+	auto Rem = [&odd,&cc](std::ostream& os) -> void
+	{
+		if(odd) WriteBinary(os, cc);
+	};
+	auto PutC_8 = [](std::ostream& os, UC uc) -> void
+	{
+		WriteBinary(os, uc);
+	};
+	auto PutC_6 = [&](std::ostream&, UC) -> void
+	{
+		// later
+	};
+
+	auto PutC = [&](std::ostream& os,UC uc) -> void
+	{
+		switch (this->depth)
+		{
+			case 4: PutC_4(os,uc); break;
+			case 6: PutC_6(os,uc); break;
+			case 8: PutC_8(os,uc); break;
+			default: assert(false);
+		}
+	};
+
+	assert(sz<=pixels.size());
+	for (i=0; i<sz; ++i)
+	{
+		const PixelType& pt = pixeltypes[i];
+		const HSVA& p = pixels[i];
+		switch (pt)
+		{
+			case trans:                                                  break;
+			case normal: PutC(os, p.h ); PutC(os, p.s ); PutC(os, p.v ); break;
+			case alpha:  PutC(os, p.h ); PutC(os, p.s ); PutC(os, p.v ); break;
+			case colimp:                 PutC(os, p.s ); PutC(os, p.v ); break;
+			default:
+				assert(false);
+		}
+	}
+	Rem(os);
+}
+
+
 bool alib::CIS::Load(const std::string& fn)
 {
 	std::string ext = ExtractFileExt(fn);
@@ -1197,6 +1309,42 @@ void alib::CIS::UnloadBase()
 	loaded = false;
 	pixeltypes.clear();
 	pixels.clear();
+}
+
+void brightenTowardsWhite(alib::HSVA& pixel, float amount) {
+    amount = std::clamp(amount, 0.0f, 1.0f);
+
+    float s = static_cast<float>(pixel.s) * (1.0f - amount);
+    float v = static_cast<float>(pixel.v) + (255.0f - static_cast<float>(pixel.v)) * amount;
+
+    pixel.s = static_cast<unsigned char>(std::round(s));
+    pixel.v = static_cast<unsigned char>(std::round(v));
+}
+
+void darkenTowardsBlack(alib::HSVA& pixel, float amount) {
+    amount = std::clamp(amount, 0.0f, 1.0f);
+
+    float v = static_cast<float>(pixel.v) * (1.0f - amount);
+    pixel.v = static_cast<unsigned char>(std::round(v));
+}
+
+void alib::CIS::Adjust(short l)
+{
+	if (!l) return;
+
+	int j, n = std::ssize(pixels);
+
+	assert( n == std::ssize(pixeltypes) );
+
+	for (j=0; j<n; ++j)
+	{
+		if (pixeltypes[j] != colimp) continue;
+
+		auto& p = pixels[j];
+
+		if (l > 0) brightenTowardsWhite(p, l / 256.0);
+		if (l < 0) darkenTowardsBlack(p, l / -256.0);
+	}
 }
 
 alib::CIS alib::CIS::Flip(bool fx, bool fy, bool rot) const
@@ -2346,9 +2494,24 @@ void alib::AnimCollection::Instance(UC hue)
 		nav.Instance(hue);
 }
 
-auto alib::AnimCollection::Refl(std::string name, short dir, UC hue) -> AnimReflection
+auto alib::AnimCollection::Refl(std::string_view name, short dir, UC hue) -> AnimReflection
 {
-	// boost::trim(name);
+	auto itr = mappings.find(name);
+	auto end = mappings.end();
+	if ((itr == end) && default_anim.size())
+		itr = mappings.find(default_anim);
+	if (itr == end)
+		itr = mappings.find("default");
+	if (itr == end)
+		itr = mappings.find("idle");
+	if (itr == end)
+		itr = mappings.begin();
+	return itr->second->Refl(dir, hue);
+}
+
+
+auto alib::AnimCollection::Refl(const std::string& name, short dir, UC hue) -> AnimReflection
+{
 	auto itr = mappings.find(name);
 	auto end = mappings.end();
 	if ((itr == end) && default_anim.size())

@@ -9,12 +9,7 @@ OPT = -Wall -Wextra -Werror -O3 -DNDEBUG
 
 CC = clang++ -std=c++2b $(OPT) $(INC) $(DEF) 
 
-OBJ = bin/alib.o
-
-# bin/bitstream.o bin/lzma.o bin/lzv.o bin/aLibFast.o  bin/sbct.o
-
-# bin/tokenmap.o
-# bin/bitmap.o
+OBJ = bin/alib.o bin/bitstream.o bin/lzma.o bin/lzv.o bin/aLibFast.o bin/sbct.o bin/tokenmap.o bin/bitmap.o
 
 
 alib.a: $(OBJ) Makefile
